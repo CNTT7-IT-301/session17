@@ -1,68 +1,20 @@
-# Bài 09 - Bảng xếp hạng shop
+# Phân tích và thiết kế: bảng xếp hạng shop
 
-## 1. Phân tích Input/Output
+## 1. Input / Output
 
-### 1.1. Phương thức add(code, rating)
+| Phương thức | Đầu vào (kiểu dữ liệu) | Trả về khi hợp lệ | Trả về trong các bẫy |
+|---|---|---|---|
+| `add` | code (str), rating (int hoặc float) | Đã thêm SL101: 4.6 sao | Mã không hợp lệ, điểm không hợp lệ hoặc shop đã có |
+| `update` | code (str), rating (int hoặc float) | Đã cập nhật SL105: 3.8 -> 4.95 sao | Điểm không hợp lệ hoặc không có shop |
+| `top` | k (int) | Danh sách k shop đứng đầu bảng | k <= 0 trả về [], k lớn hơn số shop thì trả về toàn bộ bảng |
+| `rank_of` | code (str) | SL103 đứng thứ 2/4 | Không có shop SL777 nếu mã không tồn tại |
 
-Input:
+## 2. Thiết kế dữ liệu và hàm so sánh
 
-- code (str): Mã shop.
-- rating (int hoặc float): Điểm đánh giá từ 0 đến 5.
+Sử dụng hai cấu trúc dữ liệu để lưu thông tin shop.
 
-Output:
-
-- Thêm thành công: Đã thêm SL101: 4.6 sao.
-- Mã sai định dạng: Mã không hợp lệ: SL1A4.
-- Điểm ngoài khoảng: Điểm không hợp lệ: 5.3.
-- Mã đã tồn tại: Shop đã có: SL101.
-
-Thứ tự kiểm tra lần lượt là mã shop, điểm đánh giá và mã trùng.
-
-### 1.2. Phương thức update(code, rating)
-
-Input:
-
-- code (str): Mã shop cần cập nhật.
-- rating (int hoặc float): Điểm đánh giá mới.
-
-Output:
-
-- Thành công: Đã cập nhật SL105: 3.8 -> 4.95 sao.
-- Điểm không hợp lệ: Điểm không hợp lệ: 7.
-- Shop không tồn tại: Không có shop SL999.
-
-Nếu cập nhật thất bại thì bảng xếp hạng giữ nguyên.
-
-### 1.3. Phương thức top(k)
-
-Input:
-
-- k (int): Số lượng shop cần lấy.
-
-Output:
-
-- Danh sách các chuỗi chứa thứ hạng, mã shop và điểm.
-- Nếu k <= 0 thì trả về [].
-- Nếu k lớn hơn số lượng shop thì trả về toàn bộ bảng.
-- Nếu bảng rỗng thì trả về [].
-
-### 1.4. Phương thức rank_of(code)
-
-Input:
-
-- code (str): Mã shop cần tìm.
-
-Output:
-
-- Nếu tìm thấy: SL103 đứng thứ 2/4.
-- Nếu không tìm thấy: Không có shop SL777.
-
-## 2. Thiết kế cấu trúc dữ liệu
-
-Sử dụng hai cấu trúc dữ liệu.
-
-- self.rows là danh sách lưu bảng xếp hạng.
-- self.scores là dictionary lưu mã shop và điểm đánh giá.
+- self.rows là danh sách lưu các cặp (-rating, code) theo thứ tự xếp hạng.
+- self.scores là dictionary lưu mã shop và điểm đánh giá để kiểm tra shop đã tồn tại hay chưa.
 
 Ví dụ:
 
@@ -80,23 +32,22 @@ self.scores = {
 }
 ```
 
-Dictionary giúp kiểm tra mã shop đã tồn tại với độ phức tạp
+Việc sử dụng dictionary giúp kiểm tra mã shop với độ phức tạp
 trung bình O(1).
 
-Danh sách lưu điểm dưới dạng số âm để shop có điểm cao
-được xếp trước.
+Sử dụng điểm âm vì khi so sánh hai tuple trong Python,
+giá trị nhỏ hơn sẽ đứng trước. Ví dụ -4.9 nhỏ hơn -4.6
+nên shop có 4.9 sao sẽ đứng trước shop có 4.6 sao.
 
-### Quy tắc so sánh
+Quy tắc so sánh:
 
-Shop A đứng trước shop B khi:
+- Shop có điểm cao hơn đứng trước.
+- Nếu hai shop bằng điểm thì shop có mã nhỏ hơn đứng trước.
 
-- Điểm của A lớn hơn điểm của B.
-- Nếu hai shop bằng điểm thì mã A nhỏ hơn mã B.
-
-Mã giả:
+Mã giả sử dụng điểm gốc:
 
 ```text
-COMPARE(a, b):
+FUNCTION compare(a, b):
     IF a.rating > b.rating:
         RETURN True
 
@@ -106,42 +57,45 @@ COMPARE(a, b):
     RETURN False
 ```
 
-## 3. Giải thuật update
+## 3. Giải thuật update từng bước và lưu đồ
 
-B1. Chuẩn hóa mã shop bằng normalize().
+B1. Chuẩn hóa mã shop bằng hàm normalize().
 
-B2. Kiểm tra điểm đánh giá có thuộc đoạn [0, 5] hay không.
+B2. Kiểm tra điểm đánh giá có nằm trong khoảng từ 0 đến 5 hay không.
+Nếu không hợp lệ thì trả về thông báo lỗi.
 
 B3. Kiểm tra mã shop có tồn tại trong dictionary hay không.
+Nếu không tồn tại thì trả về thông báo không có shop.
 
-B4. Lưu lại điểm đánh giá cũ.
+B4. Lưu lại điểm đánh giá cũ của shop.
 
-B5. Xóa shop khỏi vị trí cũ trong bảng xếp hạng.
+B5. Xóa shop khỏi vị trí cũ trong danh sách.
 
-B6. Tạo thêm một ô ở cuối danh sách.
+B6. Tạo thêm một ô ở cuối danh sách bằng append().
 
-B7. Dịch các phần tử sang phải để tìm vị trí phù hợp.
+B7. So sánh và dịch các phần tử sang phải cho đến khi tìm
+được vị trí phù hợp.
 
-B8. Đưa shop vào vị trí mới và cập nhật dictionary.
+B8. Đặt shop vào vị trí mới và cập nhật điểm trong dictionary.
 
 B9. Trả về thông báo cập nhật thành công.
 
-### Lưu đồ
+Lưu đồ:
 
 ```mermaid
 flowchart TD
-    A([Bắt đầu]) --> B[Chuẩn hóa mã]
+    A([Bắt đầu]) --> B[Chuẩn hóa mã shop]
     B --> C{Điểm hợp lệ?}
-    C -->|Không| D[Báo lỗi điểm]
+    C -->|Không| D[Thông báo điểm không hợp lệ]
     C -->|Có| E{Shop tồn tại?}
-    E -->|Không| F[Báo không có shop]
+    E -->|Không| F[Thông báo không có shop]
     E -->|Có| G[Lưu điểm cũ]
     G --> H[Xóa shop khỏi vị trí cũ]
-    H --> I[Tạo thêm ô cuối]
+    H --> I[Thêm một ô cuối danh sách]
     I --> J{Cần dịch phần tử?}
-    J -->|Có| K[Dịch sang phải]
+    J -->|Có| K[Dịch phần tử sang phải]
     K --> J
-    J -->|Không| L[Chèn shop vào vị trí mới]
+    J -->|Không| L[Đặt shop vào vị trí mới]
     L --> M[Cập nhật dictionary]
     M --> N[Thông báo thành công]
     N --> O([Kết thúc])
@@ -149,91 +103,73 @@ flowchart TD
     F --> O
 ```
 
-### Vì sao phải xóa shop trước khi chèn lại?
+Phải bỏ shop khỏi bảng trước khi chèn lại vì nếu giữ vị trí
+cũ thì shop có thể xuất hiện hai lần trong bảng xếp hạng.
 
-Nếu không xóa vị trí cũ thì một shop có thể xuất hiện
-hai lần trong bảng xếp hạng.
+Việc xóa trước khi chèn giúp giữ nguyên số lượng shop,
+tránh trùng mã và đảm bảo bảng luôn đúng thứ tự.
 
-Việc xóa shop trước giúp giữ nguyên số lượng shop và
-đảm bảo mỗi mã chỉ xuất hiện một lần.
+## 4. Chạy tay bảy lệnh add
 
-## 4. Chạy tay 7 lệnh add
-
-| Lần | Mã shop | Điểm | Kết quả | Thứ tự bảng |
-|---|---|---|---|---|
-| 1 | SL101 | 4.6 | Thành công | SL101 |
-| 2 | SL102 | 4.9 | Thành công | SL102, SL101 |
-| 3 | " sl103 " | 4.6 | Thành công | SL102, SL101, SL103 |
-| 4 | SL1A4 | 4.0 | Sai mã | SL102, SL101, SL103 |
-| 5 | SL104 | 5.3 | Sai điểm | SL102, SL101, SL103 |
-| 6 | SL101 | 3.0 | Trùng mã | SL102, SL101, SL103 |
-| 7 | SL105 | 3.8 | Thành công | SL102, SL101, SL103, SL105 |
-
-Bảng xếp hạng sau khi thêm:
-
-| Hạng | Mã shop | Điểm |
+| Lệnh | Thông báo | Bảng sau lệnh |
 |---|---|---|
-| 1 | SL102 | 4.9 |
-| 2 | SL101 | 4.6 |
-| 3 | SL103 | 4.6 |
-| 4 | SL105 | 3.8 |
+| add("SL101", 4.6) | Đã thêm SL101: 4.6 sao | SL101(4.6) |
+| add("SL102", 4.9) | Đã thêm SL102: 4.9 sao | SL102(4.9), SL101(4.6) |
+| add(" sl103 ", 4.6) | Đã thêm SL103: 4.6 sao | SL102(4.9), SL101(4.6), SL103(4.6) |
+| add("SL1A4", 4.0) | Mã không hợp lệ: SL1A4 | SL102(4.9), SL101(4.6), SL103(4.6) |
+| add("SL104", 5.3) | Điểm không hợp lệ: 5.3 | SL102(4.9), SL101(4.6), SL103(4.6) |
+| add("SL101", 3.0) | Shop đã có: SL101 | SL102(4.9), SL101(4.6), SL103(4.6) |
+| add("SL105", 3.8) | Đã thêm SL105: 3.8 sao | SL102(4.9), SL101(4.6), SL103(4.6), SL105(3.8) |
 
-Sau khi cập nhật SL105 thành 4.95 sao:
+## 5. Bộ dữ liệu thử
 
-| Hạng | Mã shop | Điểm |
+| Đầu vào | Kết quả mong đợi | Kết quả chạy thật |
 |---|---|---|
-| 1 | SL105 | 4.95 |
-| 2 | SL102 | 4.9 |
-| 3 | SL101 | 4.6 |
-| 4 | SL103 | 4.6 |
+| add(" sl103 ", 4.6) | Đã thêm SL103: 4.6 sao | Đã thêm SL103: 4.6 sao |
+| add("SL1A4", 4.0) | Mã không hợp lệ: SL1A4 | Mã không hợp lệ: SL1A4 |
+| add("SL104", 5.3) | Điểm không hợp lệ: 5.3 | Điểm không hợp lệ: 5.3 |
+| add("SL101", 3.0) khi SL101 đã có | Shop đã có: SL101 | Shop đã có: SL101 |
+| Thêm SL109, SL101, SL105 cùng 4.6 sao | SL101, SL105, SL109 | SL101, SL105, SL109 |
+| update("SL105", 4.95) sau bảy lệnh add | SL105 đứng thứ 1/4 | SL105 đứng thứ 1/4 |
+| update("SL999", 4.0) | Không có shop SL999 | Không có shop SL999 |
+| update("SL101", 7) | Điểm không hợp lệ: 7 | Điểm không hợp lệ: 7 |
+| top(0) | [] | [] |
+| 1000 shop và 2000 lần cập nhật | Đúng thứ tự và dưới 3 giây | Đạt, khoảng 0.79 giây cho cả ca kiểm thử |
 
-## 5. Bộ dữ liệu kiểm thử
+Kết quả kiểm thử bằng pytest trên bản tham khảo là 6/6 test thành công.
 
-| STT | Đầu vào | Mong đợi | Kết quả thực tế |
-|---|---|---|---|
-| 1 | add(" sl103 ", 4.6) | Chuẩn hóa SL103 | Đã thêm SL103: 4.6 sao |
-| 2 | add("SL1A4", 4.0) | Từ chối mã | Mã không hợp lệ: SL1A4 |
-| 3 | add("SL104", 5.3) | Từ chối điểm | Điểm không hợp lệ: 5.3 |
-| 4 | Thêm lại SL101 | Từ chối trùng | Shop đã có: SL101 |
-| 5 | SL109, SL101, SL105 cùng 4.6 | SL101, SL105, SL109 | SL101, SL105, SL109 |
-| 6 | update("SL105", 4.95) | Lên đầu bảng | SL105 đứng thứ 1/4 |
-| 7 | top(0) | [] | [] |
-| 8 | update("SL999", 4.0) | Không tìm thấy | Không có shop SL999 |
-| 9 | 1000 shop và 2000 cập nhật | Dưới 3 giây | Đạt, khoảng 0.79 giây cho cả ca test |
+## 6. Độ phức tạp
 
-Kết quả pytest của bản tham khảo: 6/6 test thành công.
+| Phương thức | Thời gian | Bộ nhớ phụ |
+|---|---|---|
+| add | O(n) | O(1) khấu hao |
+| update | O(n) | O(1) khấu hao |
+| top | O(1 + min(k,n)) khi k >= 0 | O(min(k,n)) tính cả kết quả |
+| rank_of | O(n) | O(1) |
 
-## 6. Độ phức tạp thuật toán
+Gọi n là số lượng shop trong bảng xếp hạng.
 
-Gọi n là số lượng shop và m là số lượng shop thực tế trả về.
+- add: Kiểm tra mã trùng bằng dictionary trung bình O(1).
+  Trong trường hợp xấu nhất phải dịch n phần tử sang phải
+  nên thời gian là O(n).
 
-| Phương thức | Thời gian xấu nhất | Bộ nhớ phụ | Giải thích |
-|---|---|---|---|
-| add | O(n) | O(1) khấu hao | Dịch tối đa n phần tử |
-| update | O(n) | O(1) khấu hao | Xóa và chèn lại shop |
-| top | O(1 + m) | O(m) tính cả kết quả | Duyệt các shop cần lấy |
-| rank_of | O(n) | O(1) | Tìm vị trí shop trong danh sách |
+- update: Tìm và xóa shop cũ mất O(n), sau đó chèn lại
+  vào vị trí mới mất O(n). Tổng thời gian là O(n).
+
+- top: Chỉ duyệt số phần tử cần lấy. Nếu k lớn hơn n
+  thì duyệt toàn bộ n phần tử. Nếu k <= 0 thì mất O(1).
+
+- rank_of: Sử dụng index() để tìm vị trí shop trong danh sách,
+  trường hợp xấu nhất phải duyệt hết n phần tử.
 
 Tổng bộ nhớ lưu trữ của danh sách và dictionary là O(n).
 
-### So sánh với Insertion Sort
+Nếu sử dụng Insertion Sort để sắp xếp lại toàn bộ bảng
+từ dữ liệu bất kỳ thì trường hợp xấu nhất là O(n²).
 
-Insertion Sort có độ phức tạp O(n²) trong trường hợp
-xấu nhất với dữ liệu bất kỳ.
+Trong trường hợp bảng đã được sắp xếp và chỉ có một shop
+thay đổi điểm, Insertion Sort cũng có thể xử lý trong O(n)
+do số nghịch thế phát sinh tối đa là n - 1.
 
-Khi bảng đã được sắp xếp và chỉ có một shop thay đổi điểm,
-chạy lại Insertion Sort có thể thực hiện trong O(n) vì chỉ
-có tối đa n - 1 nghịch thế.
-
-Cách xóa và chèn lại shop cũng có độ phức tạp O(n),
-đồng thời tập trung xử lý shop vừa thay đổi mà không cần
-thực hiện lại tất cả các lượt sắp xếp.
-
-## 7. Kết luận
-
-Chương trình sử dụng danh sách kết hợp dictionary để quản
-lý bảng xếp hạng.
-
-Việc chèn shop vào đúng vị trí giúp bảng luôn giữ đúng
-thứ tự và xử lý được các trường hợp trùng điểm, trùng mã,
-điểm không hợp lệ và thay đổi thứ hạng.
+Cách xóa và chèn lại shop giúp tập trung xử lý phần tử
+vừa thay đổi và giữ bảng đúng thứ tự sau mỗi lần cập nhật.
